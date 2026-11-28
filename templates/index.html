@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MailGuard | Spam & Ham Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="orb orb-one"></div><div class="orb orb-two"></div>
+  <main class="shell">
+    <nav class="topbar">
+      <a class="brand" href="/">
+        <span class="brand-icon">M</span>
+        <span>Mail<span class="brand-accent">Guard</span></span>
+      </a>
+      <div style="display:flex;align-items:center;gap:18px"><a href="/dashboard" style="color:#8fbaff;text-decoration:none;font-size:12px">Model Dashboard ↗</a><span class="status"><i></i> ML MODEL ACTIVE</span></div>
+    </nav>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="spark">✦</span> MACHINE LEARNING · TEXT CLASSIFICATION</div>
+      <h1>Know what's in<br><span>your inbox.</span></h1>
+      <p class="subtitle">Check any message with an AI-powered spam detection model.<br>Fast, simple, and built with Machine Learning.</p>
+    </section>
+
+    <section class="workspace">
+      <div class="panel">
+        <div class="panel-heading">
+          <div>
+            <span class="step-label">MESSAGE ANALYZER</span>
+            <h2>Analyze a message</h2>
+          </div>
+          <span class="mail-icon">✉</span>
+        </div>
+
+        <form method="POST" action="/predict" id="analyzer-form">
+          <label for="message">Paste your email or SMS message</label>
+          <textarea id="message" name="message" maxlength="5000"
+            placeholder="Example: Congratulations! You have won a free prize. Click here to claim..."
+            required>{{ message or '' }}</textarea>
+          <div class="input-meta">
+            <span>Do not enter passwords or sensitive personal information.</span>
+            <span id="char-count">0 / 5000</span>
+          </div>
+          {% if error %}
+            <div class="error-box">{{ error }}</div>
+          {% endif %}
+          <button type="submit" class="analyze-btn">
+            <span>Analyze message</span><span class="arrow">↗</span>
+          </button>
+        </form>
+        <div class="examples">
+          <span class="examples-title">TRY AN EXAMPLE</span>
+          <button type="button" class="example-chip" data-example="Hey, are we still meeting for lunch today?">Normal message</button>
+          <button type="button" class="example-chip" data-example="Congratulations! You have won a free prize. Claim now!">Possible spam</button>
+        </div>
+      </div>
+
+      <aside class="result-panel">
+        <span class="step-label">ANALYSIS RESULT</span>
+        {% if prediction %}
+          <div class="result-icon {{ 'spam' if prediction == 'spam' else 'ham' }}">
+            {% if prediction == 'spam' %}⚠{% else %}✓{% endif %}
+          </div>
+          <div class="result-kicker">THIS MESSAGE LOOKS LIKE</div>
+          <h2 class="result-title {{ 'spam-text' if prediction == 'spam' else 'ham-text' }}">
+            {{ prediction|upper }}
+          </h2>
+          <p class="result-description">
+            {% if prediction == 'spam' %}
+              The model identified patterns commonly associated with spam messages. Be careful with links and requests for personal details.
+            {% else %}
+              The model classified this message as a likely legitimate message (ham).
+            {% endif %}
+          </p>
+          <div class="confidence">
+            <div class="confidence-head"><span>Model score for prediction</span><strong>{{ confidence }}%</strong></div>
+            <div class="meter"><span style="width: {{ confidence }}%"></span></div>
+          </div>
+          <div class="score-grid">
+            <div class="score-box"><span>SPAM SCORE</span><strong>{{ spam_score }}%</strong></div>
+            <div class="score-box"><span>HAM SCORE</span><strong>{{ ham_score }}%</strong></div>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-art"><span>✧</span><i></i><b></b></div>
+            <h3>Your result will appear here</h3>
+            <p>Enter a message and select <b>Analyze message</b> to see the model's prediction.</p>
+          </div>
+          <div class="mini-note"><span>✦</span> Powered by TF-IDF + Multinomial Naive Bayes</div>
+        {% endif %}
+      </aside>
+    </section>
+
+    <section class="how">
+      <div class="how-title"><span class="step-label">UNDER THE HOOD</span><h2>How it works</h2></div>
+      <div class="steps">
+        <article><span class="number">01</span><h3>Text input</h3><p>Your message is cleaned and prepared for analysis.</p></article>
+        <article><span class="number">02</span><h3>TF-IDF</h3><p>Text is converted into numerical features the model can process.</p></article>
+        <article><span class="number">03</span><h3>Prediction</h3><p>Naive Bayes predicts whether the message is spam or ham.</p></article>
+      </div>
+    </section>
+    <footer><span>MAILGUARD <b>·</b> MACHINE LEARNING PROJECT</span><span>Built with Python & Flask</span></footer>
+  </main>
+  <script>
+    const textarea = document.getElementById("message");
+    const counter = document.getElementById("char-count");
+    function updateCount() { counter.textContent = `${textarea.value.length} / 5000`; }
+    textarea.addEventListener("input", updateCount);
+    updateCount();
+    document.querySelectorAll(".example-chip").forEach(button => {
+      button.addEventListener("click", () => {
+        textarea.value = button.dataset.example;
+        updateCount();
+        textarea.focus();
+      });
+    });
+  </script>
+</body>
+</html>

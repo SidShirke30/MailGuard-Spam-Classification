@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Model Performance | MailGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    .dash-head{display:flex;justify-content:space-between;align-items:end;gap:20px;margin:52px 0 25px}
+    .dash-head h1{font-size:clamp(32px,5vw,48px);letter-spacing:-2px;margin:10px 0}
+    .dash-head p{color:var(--muted);font-size:13px;margin:0}
+    .back-link{color:var(--blue);text-decoration:none;font-size:12px;border:1px solid var(--line);padding:10px 14px;border-radius:9px}
+    .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px}
+    .metric-card,.dash-card{border:1px solid var(--line);background:rgba(16,26,43,.92);border-radius:15px;padding:20px}
+    .metric-card span{font-size:9px;letter-spacing:1.4px;color:#8da2bd;font-weight:700}
+    .metric-card strong{display:block;font:700 30px "Space Grotesk",sans-serif;margin-top:12px}
+    .metric-card small{color:#7f91aa;font-size:10px}
+    .dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:15px}
+    .dash-card h2{font:600 17px "Space Grotesk",sans-serif;margin:7px 0 18px}
+    .matrix{display:grid;grid-template-columns:85px 1fr 1fr;gap:7px;text-align:center}
+    .matrix div{padding:17px 8px;border-radius:9px;background:#0b1626;border:1px solid #253851}
+    .matrix .axis{background:transparent;border:0;color:#91a4bd;font-size:10px;display:grid;place-items:center}
+    .matrix .cell strong{display:block;font:700 23px "Space Grotesk",sans-serif}
+    .matrix .cell span{font-size:9px;color:#a2b3c9}
+    .matrix .good{background:rgba(48,190,135,.12);border-color:rgba(48,190,135,.3)}
+    .matrix .bad{background:rgba(255,115,115,.1);border-color:rgba(255,115,115,.25)}
+    .class-row{display:flex;justify-content:space-between;gap:15px;padding:12px 0;border-bottom:1px solid var(--line);font-size:12px;color:#b8c6d9}
+    .class-row strong{color:var(--text);text-align:right}
+    .note{margin-top:15px;border:1px solid rgba(83,151,235,.3);background:rgba(83,151,235,.07);padding:15px;border-radius:11px;color:#c3d5eb;font-size:11px;line-height:1.65}
+    .note b{color:#e2efff}
+    .bar-row{display:grid;grid-template-columns:125px 1fr 55px;gap:10px;align-items:center;margin:15px 0;font-size:11px;color:#b8c6d9}
+    .bar-track{height:9px;background:#26364c;border-radius:99px;overflow:hidden}
+    .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#6d9fff,#64d7c9)}
+    .comparison-table{width:100%;border-collapse:collapse;font-size:11px;color:#b8c6d9}
+    .comparison-table th,.comparison-table td{padding:12px 8px;border-bottom:1px solid var(--line);text-align:right}
+    .comparison-table th:first-child,.comparison-table td:first-child{text-align:left}
+    .comparison-table th{color:#91a4bd;font-size:9px;letter-spacing:1px}
+    .source-note{margin-top:15px;color:#91a4bd;font-size:10px;line-height:1.6}
+    @media(max-width:760px){.metric-grid{grid-template-columns:repeat(2,1fr)}.dash-grid{grid-template-columns:1fr}.dash-head{align-items:start;flex-direction:column}.bar-row{grid-template-columns:95px 1fr 48px}.comparison-table{font-size:10px}}
+  </style>
+</head>
+<body>
+  <div class="orb orb-one"></div><div class="orb orb-two"></div>
+  <main class="shell">
+    <nav class="topbar">
+      <a class="brand" href="/"><span class="brand-icon">M</span><span>Mail<span class="brand-accent">Guard</span></span></a>
+      <a class="back-link" href="/">← Back to analyzer</a>
+    </nav>
+
+    <section class="dash-head">
+      <div>
+        <div class="eyebrow">MODEL EVALUATION · HELD-OUT TEST SET</div>
+        <h1>Performance <span style="color:#76aaff">dashboard.</span></h1>
+        <p>TF-IDF features · Multinomial Naive Bayes · Logistic Regression comparison</p>
+      </div>
+    </section>
+
+    <section class="metric-grid">
+      <article class="metric-card"><span>ACCURACY · NAIVE BAYES</span><strong>{{ metrics.accuracy }}%</strong><small>Overall correct predictions</small></article>
+      <article class="metric-card"><span>PRECISION · SPAM</span><strong>{{ metrics.precision }}%</strong><small>Predicted spam that was spam</small></article>
+      <article class="metric-card"><span>RECALL · SPAM</span><strong>{{ metrics.recall }}%</strong><small>Actual spam messages detected</small></article>
+      <article class="metric-card"><span>F1-SCORE · SPAM</span><strong>{{ metrics.f1 }}%</strong><small>Balance of precision and recall</small></article>
+    </section>
+
+    <section class="dash-grid">
+      <article class="dash-card">
+        <div class="step-label">CONFUSION MATRIX · NAIVE BAYES</div>
+        <h2>Actual vs predicted labels</h2>
+        <div class="matrix">
+          <div class="axis">ACTUAL ↓<br>PREDICTED →</div>
+          <div class="axis">HAM</div><div class="axis">SPAM</div>
+          <div class="axis">HAM</div>
+          <div class="cell good"><strong>{{ metrics.confusion.ham_as_ham }}</strong><span>Correct ham</span></div>
+          <div class="cell bad"><strong>{{ metrics.confusion.ham_as_spam }}</strong><span>Ham → spam</span></div>
+          <div class="axis">SPAM</div>
+          <div class="cell bad"><strong>{{ metrics.confusion.spam_as_ham }}</strong><span>Spam → ham</span></div>
+          <div class="cell good"><strong>{{ metrics.confusion.spam_as_spam }}</strong><span>Correct spam</span></div>
+        </div>
+      </article>
+
+      <article class="dash-card">
+        <div class="step-label">DATASET OVERVIEW</div>
+        <h2>Loaded dataset and split</h2>
+        <div class="class-row"><span>Total labeled messages</span><strong>{{ "{:,}".format(metrics.total_samples) }}</strong></div>
+        <div class="class-row"><span>Training samples (75%)</span><strong>{{ "{:,}".format(metrics.train_samples) }}</strong></div>
+        <div class="class-row"><span>Test samples (25%)</span><strong>{{ "{:,}".format(metrics.test_samples) }}</strong></div>
+        <div class="class-row"><span>Ham messages</span><strong>{{ "{:,}".format(metrics.ham_samples) }}</strong></div>
+        <div class="class-row"><span>Spam messages</span><strong>{{ "{:,}".format(metrics.spam_samples) }}</strong></div>
+        <div class="note">
+          <b>Dataset status:</b>
+          {% if metrics.is_large_dataset %}
+            A larger labeled dataset is loaded ({{ "{:,}".format(metrics.total_samples) }} usable unique rows).
+          {% else %}
+            A small starter dataset is loaded. Download a larger labeled dataset before interpreting the scores as representative.
+          {% endif %}
+          {{ metrics.dataset_note }}
+        </div>
+      </article>
+
+      <article class="dash-card">
+        <div class="step-label">CLASSIFICATION REPORT · NAIVE BAYES</div>
+        <h2>Per-class performance</h2>
+        <div class="class-row"><span>HAM precision</span><strong>{{ "%.2f"|format(metrics.report["ham"]["precision"] * 100) }}%</strong></div>
+        <div class="class-row"><span>HAM recall</span><strong>{{ "%.2f"|format(metrics.report["ham"]["recall"] * 100) }}%</strong></div>
+        <div class="class-row"><span>HAM F1-score</span><strong>{{ "%.2f"|format(metrics.report["ham"]["f1-score"] * 100) }}%</strong></div>
+        <div class="class-row"><span>SPAM precision</span><strong>{{ "%.2f"|format(metrics.report["spam"]["precision"] * 100) }}%</strong></div>
+        <div class="class-row"><span>SPAM recall</span><strong>{{ "%.2f"|format(metrics.report["spam"]["recall"] * 100) }}%</strong></div>
+        <div class="class-row"><span>SPAM F1-score</span><strong>{{ "%.2f"|format(metrics.report["spam"]["f1-score"] * 100) }}%</strong></div>
+      </article>
+
+      <article class="dash-card">
+        <div class="step-label">MODEL COMPARISON · SAME TEST SPLIT</div>
+        <h2>Naive Bayes vs Logistic Regression</h2>
+        <table class="comparison-table">
+          <thead><tr><th>MODEL</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>F1</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Naive Bayes</td>
+              <td>{{ metrics.comparison.naive_bayes.accuracy }}%</td>
+              <td>{{ metrics.comparison.naive_bayes.precision }}%</td>
+              <td>{{ metrics.comparison.naive_bayes.recall }}%</td>
+              <td>{{ metrics.comparison.naive_bayes.f1 }}%</td>
+            </tr>
+            <tr>
+              <td>Logistic Reg.</td>
+              <td>{{ metrics.comparison.logistic_regression.accuracy }}%</td>
+              <td>{{ metrics.comparison.logistic_regression.precision }}%</td>
+              <td>{{ metrics.comparison.logistic_regression.recall }}%</td>
+              <td>{{ metrics.comparison.logistic_regression.f1 }}%</td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="source-note">Both models use the same stratified train/test split and TF-IDF features. These test results are for comparison; they are not used to tune or select the deployed model.</div>
+      </article>
+
+      <article class="dash-card">
+        <div class="step-label">SPAM METRIC COMPARISON</div>
+        <h2>Precision, recall and F1-score</h2>
+        {% for metric_key, metric_label in [("precision", "Precision"), ("recall", "Recall"), ("f1", "F1-score")] %}
+          <div class="bar-row">
+            <span>NB · {{ metric_label }}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:{{ metrics.comparison.naive_bayes[metric_key] }}%"></div></div>
+            <strong>{{ metrics.comparison.naive_bayes[metric_key] }}%</strong>
+          </div>
+          <div class="bar-row">
+            <span>LR · {{ metric_label }}</span>
+            <div class="bar-track"><div class="bar-fill" style="width:{{ metrics.comparison.logistic_regression[metric_key] }}%"></div></div>
+            <strong>{{ metrics.comparison.logistic_regression[metric_key] }}%</strong>
+          </div>
+        {% endfor %}
+      </article>
+
+      <article class="dash-card">
+        <div class="step-label">METRIC GUIDE</div>
+        <h2>What these scores mean</h2>
+        <div class="class-row"><span>Accuracy</span><strong>Overall correctness</strong></div>
+        <div class="class-row"><span>Precision</span><strong>Spam prediction quality</strong></div>
+        <div class="class-row"><span>Recall</span><strong>Spam detection coverage</strong></div>
+        <div class="class-row"><span>F1-score</span><strong>Precision/recall balance</strong></div>
+        <div class="source-note">The live message analyzer continues to use Multinomial Naive Bayes trained on all available rows. Model probabilities are estimates, not guarantees.</div>
+      </article>
+    </section>
+
+    <footer><span>MAILGUARD <b>·</b> MODEL EVALUATION</span><span>TF-IDF + ML MODEL COMPARISON</span></footer>
+  </main>
+</body>
+</html>
